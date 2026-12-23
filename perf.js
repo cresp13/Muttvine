@@ -1,4 +1,4 @@
-// Muttvine perf v4: direct audio (no reverb convolver), smooth 30fps, light rendering
+// Muttvine perf v5: direct audio (no reverb convolver), smooth 30fps, light rendering
 (function(){
   // --- AUDIO: force the app's direct <audio> fallback.
   // The WebAudio path builds a 7.5s stereo convolver reverb + feedback delay
@@ -67,10 +67,19 @@
   var s = document.createElement('style');
   s.textContent =
     '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;' +
-    'filter:none!important;text-shadow:none!important;box-shadow:none!important;' +
-    'will-change:auto!important}' +
+    'text-shadow:none!important;box-shadow:none!important;will-change:auto!important}' +
+    // No blanket filter:none (v4): it stripped blur from shirt silhouettes,
+    // leaving hard black shirt shapes. Kill only expensive shirt drop-shadows;
+    // soft shadows come from cheap radial gradients (.mv-wall/.mv-floor).
+    'img[class*="drop-shadow"]{filter:none!important}' +
+    '.mv-wall{position:absolute;inset:6% -4% -2% -4%;pointer-events:none;' +
+    'background:radial-gradient(ellipse 58% 52% at 50% 54%,rgba(0,0,0,.42) 0%,rgba(0,0,0,.26) 42%,rgba(0,0,0,.10) 62%,transparent 76%)}' +
+    '.mv-floor{background:radial-gradient(ellipse at center,rgba(0,0,0,.48) 0%,rgba(0,0,0,.24) 44%,rgba(0,0,0,.07) 64%,transparent 78%)!important;' +
+    'filter:none!important;height:26px!important}' +
+    // Far shirts on the rail: skip painting their big images entirely.
+    'button[aria-hidden="true"] img{visibility:hidden!important}' +
     '.dust-mote,[class*="dust"],[class*="particle"],[class*="grain"]{display:none!important}' +
-    'img{image-rendering:auto;content-visibility:auto}' +
+    'img{image-rendering:auto}' +
     '@media (prefers-reduced-motion:no-preference){.animate-pulse{animation-duration:2.4s}}';
   (document.head || document.documentElement).appendChild(s);
 
@@ -78,6 +87,18 @@
     if (!root.querySelectorAll) return;
     root.querySelectorAll('img').forEach(function(i){ i.loading='lazy'; i.decoding='async'; });
     root.querySelectorAll('audio').forEach(function(a){ a.preload='auto'; });
+    // Replace each blurred black silhouette <img> with one gradient ellipse
+    // inside the same animated wrapper, so it still swings with the shirt.
+    (root.matches&&root.matches('img[aria-hidden="true"][alt=""]')?[root]:root.querySelectorAll('img[aria-hidden="true"][alt=""]')).forEach(function(i){
+      var par=i.parentElement;
+      if(!par||par.querySelector('.mv-wall'))return;
+      i.style.display='none';
+      var d=document.createElement('div'); d.className='mv-wall'; d.setAttribute('aria-hidden','true');
+      par.appendChild(d);
+    });
+    root.querySelectorAll('div[class*="-ml-"]').forEach(function(d){
+      if(d.className.indexOf('rounded-full')>-1)d.classList.add('mv-floor');
+    });
   }
   new MutationObserver(function(m){
     m.forEach(function(x){ x.addedNodes.forEach(function(n){ if (n.nodeType===1) tune(n); }); });
