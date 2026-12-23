@@ -1,5 +1,5 @@
-// Muttvine perf v6: background visible, native 60fps, realistic cheap
-// spotlight, 30s ambient clip only (no full song, no reverb convolver).
+// Muttvine perf v7: background visible, native 60fps, realistic cheap
+// spotlight, 30s of his Cafe Bossa, slowed 0.82x + low reverb baked offline (no live WebAudio).
 (function(){
   // --- AUDIO: reject data:audio fetch -> app falls back to <audio> element;
   // swap that element's src to the 30s clip (slowed 0.82x baked in).
